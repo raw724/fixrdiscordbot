@@ -1,26 +1,26 @@
-
-
 import requests
 import time
 import threading
+import os
 from bs4 import BeautifulSoup
 from flask import Flask
 import cloudscraper
 
+# --- WEB SERVER ---
 app = Flask(__name__)
 @app.route('/')
 def home():
     return "Beast Bot is running!"
 
 def run_server():
-    app.run(host="0.0.0.0", port=8080)
+    port = int(os.environ.get('PORT', 10000))
+    app.run(host="0.0.0.0", port=port)
 
+# --- TICKET BOT ---
 FIXR_URL = "https://fixr.co/organiser/timepiece"
-DISCORD_WEBHOOK = "https://discordapp.com/api/webhooks/1549388340279775273/nUFqUUDKM19Oh1FDSkXGbOuSAg6syb9MYx4rKs5totlwh6ObA8FkgprN3rm8f1DFfVjQ"
+DISCORD_WEBHOOK = "YOUR_DISCORD_WEBHOOK_HERE"
 
-
-def get_event_links():
-    # Initialize the scraper ONCE outside the loop to prevent memory leaks
+# Initialize scraper ONCE outside the loop to prevent memory leaks
 scraper = cloudscraper.create_scraper(browser={
     'browser': 'chrome',
     'platform': 'windows',
@@ -57,7 +57,6 @@ def bot_loop():
     print("Establishing baseline events...", flush=True)
     previous_events = None
     
-    # Keep trying until we successfully bypass Cloudflare and get a baseline
     while previous_events is None:
         previous_events = get_event_links()
         if previous_events is None:
@@ -68,10 +67,7 @@ def bot_loop():
     while True:
         current_events = get_event_links()
         
-        # Only compare if we got a valid 200 OK response on this specific check
         if current_events is not None:
-            
-            # Mathematical set difference: find links in current that are NOT in previous
             new_events = current_events - previous_events
             
             if new_events:
@@ -80,7 +76,6 @@ def bot_loop():
                     data = {"content": f"🚨 **TIMEPIECE TICKETS LIVE!** 🚨\nDirect Link: {event}"}
                     requests.post(DISCORD_WEBHOOK, json=data)
                 
-                # Update our baseline so it doesn't spam you
                 previous_events = current_events 
             else:
                 print("Checked page successfully. No new drops.", flush=True)

@@ -20,17 +20,17 @@ DISCORD_WEBHOOK = "https://discordapp.com/api/webhooks/1549388340279775273/nUFqU
 
 
 def get_event_links():
-    # Bypasses Cloudflare bot protection by mimicking Chrome
-    scraper = cloudscraper.create_scraper(browser={
-        'browser': 'chrome',
-        'platform': 'windows',
-        'desktop': True
-    })
-    
+    # Initialize the scraper ONCE outside the loop to prevent memory leaks
+scraper = cloudscraper.create_scraper(browser={
+    'browser': 'chrome',
+    'platform': 'windows',
+    'desktop': True
+})
+
+def get_event_links():
     try:
         response = scraper.get(FIXR_URL, timeout=10)
         
-        # If Cloudflare blocks us, don't return 0 events. Return None so we retry.
         if response.status_code != 200:
             print(f"Blocked by Cloudflare (Status {response.status_code}). Retrying...", flush=True)
             return None
@@ -38,10 +38,8 @@ def get_event_links():
         soup = BeautifulSoup(response.text, 'html.parser')
         events = soup.find_all('a', href=True)
         
-        # Grab exact URLs, ignore everything else on the page
         ticket_links = {a['href'] for a in events if '/event/' in a['href']}
         
-        # Format them consistently so the bot can ping you the direct checkout link
         formatted_links = set()
         for link in ticket_links:
             if link.startswith('http'):

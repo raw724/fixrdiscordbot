@@ -13,7 +13,7 @@ def run_server():
     app.run(host="0.0.0.0", port=8080)
 
 FIXR_URL = "https://fixr.co/organiser/timepiece"
-DISCORD_WEBHOOK = "YOUR_DISCORD_WEBHOOK_HERE"
+DISCORD_WEBHOOK = "https://discordapp.com/api/webhooks/1549388340279775273/nUFqUUDKM19Oh1FDSkXGbOuSAg6syb9MYx4rKs5totlwh6ObA8FkgprN3rm8f1DFfVjQ"
 
 def get_event_count():
     headers = {'User-Agent': 'Mozilla/5.0'}

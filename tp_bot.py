@@ -36,14 +36,10 @@ def get_event_links():
 
         ticket_links = {a['href'] for a in events if '/event/' in a['href']}
 
-        formatted_links = set()
-        for link in ticket_links:
-            if link.startswith('http'):
-                formatted_links.add(link)
-            else:
-                formatted_links.add(f"https://fixr.co{link}")
-
-        return formatted_links
+        return {
+            link if link.startswith('http') else f"https://fixr.co{link}"
+            for link in ticket_links
+        }
 
     except Exception as e:
         print(f"Connection error: {e}", flush=True)

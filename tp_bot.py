@@ -18,7 +18,7 @@ def run_server():
 
 # --- TICKET BOT ---
 FIXR_URL = "https://fixr.co/organiser/timepiece"
-DISCORD_WEBHOOK = "https://discordapp.com/api/webhooks/1549388340279775273/nUFqUUDKM19Oh1FDSkXGbOuSAg6syb9MYx4rKs5totlwh6ObA8FkgprN3rm8f1DFfVjQ"
+DISCORD_WEBHOOK = os.environ.get('DISCORD_WEBHOOK', '')
 
 # Initialize scraper ONCE outside the loop to prevent memory leaks and maintain session state
 scraper = cffi_requests.Session(impersonate="chrome")

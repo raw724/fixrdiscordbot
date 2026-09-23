@@ -8,37 +8,45 @@ from curl_cffi import requests as cffi_requests
 
 # --- WEB SERVER ---
 app = Flask(__name__)
-@app.route('/')
+
+
+@app.route("/")
 def home():
     return "Beast Bot is running!"
 
+
 def run_server():
-    port = int(os.environ.get('PORT', 10000))
+    port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
+
 
 # --- TICKET BOT ---
 FIXR_URL = "https://fixr.co/organiser/timepiece"
-DISCORD_WEBHOOK = "https://discordapp.com/api/webhooks/1549388340279775273/nUFqUUDKM19Oh1FDSkXGbOuSAg6syb9MYx4rKs5totlwh6ObA8FkgprN3rm8f1DFfVjQ"
+DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
 
 # Initialize scraper ONCE outside the loop to prevent memory leaks and maintain session state
 scraper = cffi_requests.Session(impersonate="chrome")
+
 
 def get_event_links():
     try:
         response = scraper.get(FIXR_URL, timeout=10)
 
         if response.status_code != 200:
-            print(f"Blocked or error (Status {response.status_code}). Retrying...", flush=True)
+            print(
+                f"Blocked or error (Status {response.status_code}). Retrying...",
+                flush=True,
+            )
             return None
 
-        soup = BeautifulSoup(response.text, 'html.parser')
-        events = soup.find_all('a', href=True)
+        soup = BeautifulSoup(response.text, "html.parser")
+        events = soup.find_all("a", href=True)
 
-        ticket_links = {a['href'] for a in events if '/event/' in a['href']}
+        ticket_links = {a["href"] for a in events if "/event/" in a["href"]}
 
         formatted_links = set()
         for link in ticket_links:
-            if link.startswith('http'):
+            if link.startswith("http"):
                 formatted_links.add(link)
             else:
                 formatted_links.add(f"https://fixr.co{link}")
@@ -49,6 +57,7 @@ def get_event_links():
         print(f"Connection error: {e}", flush=True)
         return None
 
+
 def bot_loop():
     print("Establishing baseline events...", flush=True)
     previous_events = None
@@ -58,7 +67,10 @@ def bot_loop():
         if previous_events is None:
             time.sleep(5)
 
-    print(f"Baseline established! Tracking {len(previous_events)} events. Monitoring for drops...", flush=True)
+    print(
+        f"Baseline established! Tracking {len(previous_events)} events. Monitoring for drops...",
+        flush=True,
+    )
 
     while True:
         current_events = get_event_links()
@@ -69,14 +81,18 @@ def bot_loop():
             if new_events:
                 print("🚨 NEW TICKETS DROPPED! 🚨", flush=True)
                 for event in new_events:
-                    data = {"content": f"🚨 **TIMEPIECE TICKETS LIVE!** 🚨\nDirect Link: {event}"}
-                    requests.post(DISCORD_WEBHOOK, json=data)
+                    data = {
+                        "content": f"🚨 **TIMEPIECE TICKETS LIVE!** 🚨\nDirect Link: {event}"
+                    }
+                    if DISCORD_WEBHOOK:
+                        requests.post(DISCORD_WEBHOOK, json=data)
 
                 previous_events = current_events
             else:
                 print("Checked page successfully. No new drops.", flush=True)
 
         time.sleep(5)
+
 
 if __name__ == "__main__":
     threading.Thread(target=bot_loop, daemon=True).start()

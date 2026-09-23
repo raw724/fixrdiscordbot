@@ -59,6 +59,12 @@ def get_event_links():
 
 
 def bot_loop():
+    if not DISCORD_WEBHOOK:
+        print(
+            "WARNING: DISCORD_WEBHOOK environment variable is not set. The bot will not be able to send messages to Discord.",
+            flush=True,
+        )
+
     print("Establishing baseline events...", flush=True)
     previous_events = None
 
@@ -81,11 +87,30 @@ def bot_loop():
             if new_events:
                 print("🚨 NEW TICKETS DROPPED! 🚨", flush=True)
                 for event in new_events:
-                    data = {
-                        "content": f"🚨 **TIMEPIECE TICKETS LIVE!** 🚨\nDirect Link: {event}"
-                    }
+                    data = {"content": f"🚨 **TIMEPIECE TICKETS LIVE!** 🚨\nDirect Link: {event}"}
                     if DISCORD_WEBHOOK:
-                        requests.post(DISCORD_WEBHOOK, json=data)
+                        try:
+                            response = requests.post(DISCORD_WEBHOOK, json=data)
+                            if response.status_code not in [200, 204]:
+                                print(
+                                    f"ERROR: Failed to send Discord message. Status Code: {response.status_code}. Response: {response.text}",
+                                    flush=True,
+                                )
+                            else:
+                                print(
+                                    f"Successfully sent Discord message for {event}",
+                                    flush=True,
+                                )
+                        except Exception as e:
+                            print(
+                                f"ERROR: Exception occurred while sending Discord message: {e}",
+                                flush=True,
+                            )
+                    else:
+                        print(
+                            "WARNING: Webhook URL is not set. Cannot send Discord message.",
+                            flush=True,
+                        )
 
                 previous_events = current_events
             else:

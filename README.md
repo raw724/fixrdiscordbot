@@ -14,6 +14,13 @@ The easiest way to keep this bot running 24/7 is to host it on a service like [R
    - `requirements.txt`
    - `README.md` (optional)
 
+### Step 1.5: Get a Discord Webhook URL
+To allow the bot to send messages to your Discord server:
+1. In your Discord server, go to Server Settings > Integrations > Webhooks.
+2. Click "New Webhook".
+3. Name it and choose the channel where you want the bot to post.
+4. Click "Copy Webhook URL". Keep this URL handy for the next step.
+
 ### Step 2: Deploy on Render
 1. Go to [Render.com](https://render.com) and create a free account (you can sign in with your GitHub).
 2. Click **New +** at the top right and select **Web Service**.
@@ -24,8 +31,11 @@ The easiest way to keep this bot running 24/7 is to host it on a service like [R
    - **Branch:** `main` (or whatever your default branch is)
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `python tp_bot.py`
-5. Select the **Free** plan.
-6. Click **Create Web Service**.
+5. Scroll down to **Advanced** and add an **Environment Variable**:
+   - **Key:** `DISCORD_WEBHOOK`
+   - **Value:** (paste the Discord Webhook URL you copied earlier)
+6. Select the **Free** plan.
+7. Click **Create Web Service**.
 
 ### Step 3: Keep It Awake (Important!)
 Free Render services go to sleep if they don't receive web traffic for 15 minutes. To keep your bot running 24/7:

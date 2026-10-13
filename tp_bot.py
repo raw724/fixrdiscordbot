@@ -21,7 +21,10 @@ def run_server():
 
 
 # --- TICKET BOT ---
-FIXR_URL = "https://fixr.co/organiser/timepiece"
+FIXR_URLS = [
+    "https://fixr.co/organiser/timepiece",
+    "https://fixr.co/venue/1107",
+]
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
 
 # Initialize scraper ONCE outside the loop to prevent memory leaks and maintain session state
@@ -29,33 +32,34 @@ scraper = cffi_requests.Session(impersonate="chrome")
 
 
 def get_event_links():
-    try:
-        response = scraper.get(FIXR_URL, timeout=10)
+    formatted_links = set()
+    for url in FIXR_URLS:
+        try:
+            response = scraper.get(url, timeout=10)
 
-        if response.status_code != 200:
-            print(
-                f"Blocked or error (Status {response.status_code}). Retrying...",
-                flush=True,
-            )
+            if response.status_code != 200:
+                print(
+                    f"Blocked or error (Status {response.status_code}) for {url}. Retrying...",
+                    flush=True,
+                )
+                return None
+
+            soup = BeautifulSoup(response.text, "html.parser")
+            events = soup.find_all("a", href=True)
+
+            ticket_links = {a["href"] for a in events if "/event/" in a["href"]}
+
+            for link in ticket_links:
+                if link.startswith("http"):
+                    formatted_links.add(link)
+                else:
+                    formatted_links.add(f"https://fixr.co{link}")
+
+        except Exception as e:
+            print(f"Connection error for {url}: {e}", flush=True)
             return None
 
-        soup = BeautifulSoup(response.text, "html.parser")
-        events = soup.find_all("a", href=True)
-
-        ticket_links = {a["href"] for a in events if "/event/" in a["href"]}
-
-        formatted_links = set()
-        for link in ticket_links:
-            if link.startswith("http"):
-                formatted_links.add(link)
-            else:
-                formatted_links.add(f"https://fixr.co{link}")
-
-        return formatted_links
-
-    except Exception as e:
-        print(f"Connection error: {e}", flush=True)
-        return None
+    return formatted_links
 
 
 def bot_loop():
@@ -87,7 +91,7 @@ def bot_loop():
             if new_events:
                 print("🚨 NEW TICKETS DROPPED! 🚨", flush=True)
                 for event in new_events:
-                    data = {"content": f"🚨 **TIMEPIECE TICKETS LIVE!** 🚨\nDirect Link: {event}"}
+                    data = {"content": f"🚨 **NEW TICKETS LIVE!** 🚨\nDirect Link: {event}"}
                     if DISCORD_WEBHOOK:
                         try:
                             response = requests.post(DISCORD_WEBHOOK, json=data)

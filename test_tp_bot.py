@@ -40,6 +40,7 @@ class TestTpBot(unittest.TestCase):
             "https://fixr.co/event/456"
         }
         self.assertEqual(result, expected_links)
+        self.assertEqual(mock_get.call_count, 2)
 
     @patch('tp_bot.scraper.get')
     def test_get_event_links_not_200(self, mock_get):

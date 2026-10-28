@@ -124,5 +124,9 @@ def bot_loop():
 
 
 if __name__ == "__main__":
+    from skiddle_egb_bot import skiddle_bot_loop
+
     threading.Thread(target=bot_loop, daemon=True).start()
+    threading.Thread(target=skiddle_bot_loop, daemon=True).start()
     run_server()
+

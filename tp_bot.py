@@ -19,7 +19,6 @@ FIXR_URLS = [
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK")
 BASE_POLL_INTERVAL = max(1, int(os.environ.get("POLL_INTERVAL", 5)))
 MAX_BACKOFF_SECONDS = 120
-BLOCK_ALERT_THRESHOLD = 6
 PENDING_MISS_THRESHOLD = 6
 
 # Initialize scraper ONCE outside the loop to prevent memory leaks and maintain session state
@@ -53,7 +52,6 @@ bot_state = {
     "tracked_events": 0,
     "pending_on_sale": 0,
     "webhook_configured": _is_webhook_configured(),
-    "block_alert_sent": False,
 }
 
 
@@ -297,46 +295,21 @@ def _calculate_backoff(consecutive_failures):
 
 
 def _record_failure_cycle(runtime, error_summary):
-    """Update outage tracking state and send a one-time Discord alert if threshold is reached."""
+    """Update outage tracking state without sending Discord failure notifications."""
     runtime["consecutive_failures"] += 1
     _update_bot_state(
         consecutive_failures=runtime["consecutive_failures"],
         last_error=error_summary,
     )
 
-    if (
-        runtime["consecutive_failures"] >= BLOCK_ALERT_THRESHOLD
-        and not runtime["block_alert_sent"]
-        and _is_webhook_configured()
-    ):
-        msg = (
-            f"⚠️ **FIXR BOT BLOCKED / UNABLE TO REACH FIXR** ⚠️\n"
-            f"Consecutive failed checks: **{runtime['consecutive_failures']}**\n"
-            f"Latest error: `{error_summary}`\n"
-            f"You will NOT receive ticket drop notifications until this recovers. "
-            f"Backing off retries up to {MAX_BACKOFF_SECONDS}s."
-        )
-        if send_discord_notification(msg, "bot_health"):
-            runtime["block_alert_sent"] = True
-            _update_bot_state(block_alert_sent=True)
-
 
 def _record_success_cycle(runtime, error_summary=None):
-    """Reset failure state and send a Discord recovery alert if an outage alert was sent."""
-    if runtime["block_alert_sent"]:
-        recovery_msg = (
-            "✅ **FIXR BOT RECOVERED!** ✅\n"
-            "Fixr is reachable again and ticket monitoring has resumed."
-        )
-        if send_discord_notification(recovery_msg, "bot_health") or not _is_webhook_configured():
-            runtime["block_alert_sent"] = False
-
+    """Reset failure state after a successful scrape cycle."""
     runtime["consecutive_failures"] = 0
     _update_bot_state(
         consecutive_failures=0,
         last_success_at=_utc_now_iso(),
         last_error=error_summary,
-        block_alert_sent=runtime["block_alert_sent"],
     )
 
 
@@ -419,7 +392,6 @@ def bot_loop():
 
     runtime = {
         "consecutive_failures": 0,
-        "block_alert_sent": False,
     }
     known_events = {}
     pending_on_sale = {}

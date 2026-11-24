@@ -11,6 +11,8 @@ from tp_bot import (
     check_event_ticket_status,
     _process_pending_on_sale,
     _calculate_backoff,
+    _record_failure_cycle,
+    _record_success_cycle,
 )
 
 
@@ -260,9 +262,9 @@ class TestTpBot(unittest.TestCase):
             "tracked_events",
             "pending_on_sale",
             "webhook_configured",
-            "block_alert_sent",
         ):
             self.assertIn(expected_key, payload)
+        self.assertNotIn("block_alert_sent", payload)
 
     @patch("tp_bot.check_event_ticket_status")
     def test_pending_on_sale_survives_transient_miss(self, mock_status):
@@ -284,6 +286,17 @@ class TestTpBot(unittest.TestCase):
         self.assertEqual(_calculate_backoff(1), tp_bot.BASE_POLL_INTERVAL)
         self.assertGreaterEqual(_calculate_backoff(3), _calculate_backoff(2))
         self.assertLessEqual(_calculate_backoff(20), tp_bot.MAX_BACKOFF_SECONDS)
+
+    @patch("tp_bot._is_webhook_configured", return_value=True)
+    @patch("tp_bot.send_discord_notification")
+    def test_record_failure_and_success_cycles_never_notify_discord(self, mock_notify, _mock_wh):
+        runtime = {"consecutive_failures": 0}
+        for _ in range(10):
+            _record_failure_cycle(runtime, "HTTP 403")
+        self.assertEqual(runtime["consecutive_failures"], 10)
+        _record_success_cycle(runtime)
+        self.assertEqual(runtime["consecutive_failures"], 0)
+        mock_notify.assert_not_called()
 
 
 if __name__ == "__main__":
